@@ -19,6 +19,25 @@ const types = new Map((page.types ?? []).map((t) => [t.titreEnBase.trim().toLowe
 const groupes = new Map<string, WorkshopDispo[]>();
 for (const w of workshops) groupes.set(w.titre, [...(groupes.get(w.titre) ?? []), w]);
 
+/**
+ * Texte commun d'un groupe : la description partagée par au moins deux dates.
+ * Une date dont la description diffère (infos propres saisies dans l'espace de
+ * gestion, ex. « Workshop flexions arrières ») l'affiche sous sa date.
+ */
+function texteCommun(dates: WorkshopDispo[]) {
+  const occurrences = new Map<string, number>();
+  for (const w of dates) {
+    const d = w.description?.trim();
+    if (d) occurrences.set(d, (occurrences.get(d) ?? 0) + 1);
+  }
+  const [plusFrequent] = [...occurrences].sort((a, b) => b[1] - a[1]);
+  return plusFrequent && plusFrequent[1] >= 2 ? plusFrequent[0] : null;
+}
+const infosPropres = (w: WorkshopDispo, commun: string | null) => {
+  const d = w.description?.trim();
+  return d && d !== commun ? d : null;
+};
+
 /** "7.11 (17h30-19h30)" comme sur le site actuel */
 const enH = (h: string) => heureCourte(h).replace(':', 'h').replace(/h00$/, 'h');
 const horaire = (w: WorkshopDispo) => `${enH(w.heure_debut)}-${enH(w.heure_fin)}`;
@@ -37,28 +56,33 @@ const horaire = (w: WorkshopDispo) => `${enH(w.heure_debut)}-${enH(w.heure_fin)}
         {[...groupes].map(([titre, dates]) => {
           const type = types.get(titre.trim().toLowerCase());
           const lieu = tousLesLieux.get(dates[0].lieu_id);
+          const commun = texteCommun(dates);
           return (
             <article class="evenement" data-apparition="fondu">
               <h2>{type?.titre ?? titre}</h2>
               <p class="texte-doux">{type?.sousTitre ?? (lieu ? `à ${lieu.nom}` : '')}</p>
-              {!type && dates[0].description && <p class="texte-doux">{dates[0].description}</p>}
+              {!type && commun && <p class="texte-doux">{commun}</p>}
 
               <div class="evenement__dates">
                 <h3 class="texte-doux">Prochaines dates :</h3>
                 <ul>
-                  {dates.map((w) => (
-                    <li>
-                      {w.reservable ? (
-                        <a href={`/reserver/workshop/${w.id}`}>
-                          {dateCourte(w.date)} ({horaire(w)})
-                        </a>
-                      ) : (
-                        <span class="evenement__indispo">
-                          {dateCourte(w.date)} ({horaire(w)}) — {w.annule ? 'annulé' : 'complet'}
-                        </span>
-                      )}
-                    </li>
-                  ))}
+                  {dates.map((w) => {
+                    const infos = infosPropres(w, commun);
+                    return (
+                      <li class:list={[{ 'evenement__date--infos': infos }]}>
+                        {w.reservable ? (
+                          <a href={`/reserver/workshop/${w.id}`}>
+                            {dateCourte(w.date)} ({horaire(w)})
+                          </a>
+                        ) : (
+                          <span class="evenement__indispo">
+                            {dateCourte(w.date)} ({horaire(w)}) — {w.annule ? 'annulé' : 'complet'}
+                          </span>
+                        )}
+                        {infos && <p class="texte-petit texte-doux evenement__infos">{infos}</p>}
+                      </li>
+                    );
+                  })}
                 </ul>
                 {dates[0].tarif != null && <p class="texte-petit texte-doux">{prix(dates[0].tarif)} · règlement sur place</p>}
               </div>
@@ -124,6 +148,17 @@ const horaire = (w: WorkshopDispo) => `${enH(w.heure_debut)}-${enH(w.heure_fin)}
   .evenement__indispo {
     color: var(--couleur-discret);
     text-decoration: line-through;
+  }
+
+  /* Date accompagnée d'infos propres : sur sa propre ligne, infos en dessous */
+  .evenement__date--infos {
+    flex-basis: 100%;
+  }
+
+  .evenement__infos {
+    max-width: 32rem;
+    margin: var(--espace-1) auto 0;
+    white-space: pre-line;
   }
 
   .evenement :global(.evenement__photo) {

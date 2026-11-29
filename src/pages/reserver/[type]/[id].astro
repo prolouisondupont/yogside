@@ -78,6 +78,7 @@ const complet = item.places_restantes <= 0;
         <Jauge placesRestantes={item.places_restantes} annule={annule} commence={!item.reservable && !annule && !complet} />
         {tarif != null && <span class="texte-petit texte-doux"> · {prix(tarif)}, règlement sur place</span>}
       </p>
+      {'titre' in item && item.description?.trim() && <p class="texte-doux reservation__description">{item.description.trim()}</p>}
     </div>
 
     {
@@ -175,6 +176,11 @@ const complet = item.places_restantes <= 0;
     display: flex;
     flex-direction: column;
     gap: var(--espace-2);
+  }
+
+  /* Infos d'un workshop saisies dans l'espace de gestion */
+  .reservation__description {
+    white-space: pre-line;
   }
 
   .formulaire {

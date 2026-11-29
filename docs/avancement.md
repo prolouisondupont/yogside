@@ -13,6 +13,12 @@ dernier commit. Le contexte complet et le plan de bascule sont dans
 
 Le plus récent en haut. Une ligne par changement, avec les fichiers concernés.
 
+### 2026-11-29
+- Retour de Mathilde après la bascule (site en ligne sur yogside.com, DNS pointé vers Vercel) : accès à l'espace de gestion, infos du workshop du 20.12, créneaux complets.
+- Infos propres à chaque workshop : la description saisie dans `/admin` s'affiche sous sa date sur `/evenements` (si elle diffère du texte commun aux autres dates) et sur la page de réservation — `src/pages/evenements.astro`, `src/pages/reserver/[type]/[id].astro`
+- Comptes administrateurs créés dans Supabase (Auth + table `admins`) pour Mathilde et pour Louison ; connexion par lien magique sur `/connexion` — aucune modification de code
+- Vérifié dans Vercel : `EMAIL_REDIRECTION` retirée de la production, `PUBLIC_SITE_URL` mise à jour le 27/11 ; `BREVO_API_KEY` et `BREVO_LISTE_ID` absentes
+
 ### 2026-11-27
 - Branche `bascule` fusionnée dans `main` (PR #1) : site public indexable, déploiement Vercel vérifié (`robots.txt`, absence de `noindex`, `/admin` toujours protégé) — `src/layouts/Base.astro`, `public/robots.txt`
 - **Décisions de bascule** : l'hébergement o2switch du WordPress expire → bascule accélérée, mise en ligne sur yogside.com aujourd'hui. Option A pour les réservations WordPress : pas d'import, les 8 réservations restantes (ce soir et demain) ont été transmises à Mathilde. Base WordPress sauvegardée. **Plus de retour arrière possible vers le WordPress** (le §9.6 du guide ne s'applique plus).
@@ -59,8 +65,8 @@ Checklist de bascule (§9 du guide). Cocher au fur et à mesure.
 - [ ] Brancher le flux Instagram @yogside_fr
 - [ ] Comparer yogside.com et le nouveau site page par page ; mettre à jour workshops, horaires et tarifs si besoin
 - [ ] Mettre `BREVO_API_KEY` et `BREVO_LISTE_ID` dans Vercel, tester l'inscription newsletter
-- [ ] Inviter Mathilde dans Sanity (rôle Editor)
-- [ ] Après sa première connexion, ajouter Mathilde dans la table `admins`
+- [ ] Inviter Mathilde dans Sanity (rôle Editor) — à faire par Louison sur sanity.io/manage (le compte de Claude Code n'a pas les droits)
+- [x] Ajouter Mathilde dans la table `admins` — compte créé directement le 29/11, sans attendre sa première connexion
 - [ ] Faire faire un tour à Mathilde : un texte modifié dans Sanity, le planning et une séance dans `/admin`
 
 ### Réservations en cours sur WordPress — §9.2
@@ -131,6 +137,7 @@ Checklist de bascule (§9 du guide). Cocher au fur et à mesure.
 ## Blocages / questions ouvertes
 
 ### En attente de Mathilde
+- **Créneaux complets** : elle veut « supprimer les créneaux lorsqu'ils seront full ». Rien à faire : une séance complète se ferme toute seule (« Complet », formulaire désactivé, invitation à la contacter), comme convenu. Lui expliquer, et surtout qu'elle **n'utilise pas « Annuler la séance »** pour ça : ce bouton envoie un mail d'annulation à tous les inscrits. Si elle veut vraiment masquer les séances complètes du planning, c'est un changement de règle à valider avec elle.
 - **Brevo** : `BREVO_API_KEY` et identifiant de la liste existante — la newsletter ne fonctionne pas sans eux.
 - **Instagram** : accès au compte @yogside_fr pour brancher le flux (API officielle ou service type Behold.so).
 - **Mentions légales** : nom, statut, SIRET, adresse ou email de contact — rien ne doit être inventé.
@@ -138,6 +145,7 @@ Checklist de bascule (§9 du guide). Cocher au fur et à mesure.
 - **Contenus** : nouveaux workshops, horaires ou tarifs annoncés depuis le relevé du 01/10/2026 ?
 
 ### À trancher par Louison
+- **Vercel** : `RESEND_API_KEY` et `SUPABASE_SERVICE_ROLE_KEY` sont signalées « readable-secret » par Vercel. Les recréer en type *Sensitive* (valeur illisible une fois enregistrée).
 - **Recette** : la bascule a lieu aujourd'hui et le retour au WordPress est impossible. Quels parcours du §9.3 faire avant de changer le DNS ? Au minimum : une réservation complète avec les mails, une annulation, la connexion à `/admin`.
 - `www.yogside.com` ou `yogside.com` comme adresse principale.
 - Formule Vercel : la formule gratuite (Hobby) est réservée à un usage non commercial — passer en Pro ?
